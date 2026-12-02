@@ -1,5 +1,6 @@
 // Imports
 require('dotenv').config();
+require('dns').setDefaultResultOrder('ipv4first');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./db');
@@ -27,5 +28,6 @@ app.use('/api/contacts', verifyToken, require('./routes/contactRoutes'));
 // app.use('/api/favors', verifyToken, require('./routes/favorRoutes'));
 app.use('/api/holidays', verifyToken, require('./routes/holidayRoutes'));
 app.use('/api/events', verifyToken, require('./routes/eventRoutes'));
+app.use('/api/weather', verifyToken, require('./routes/weatherRoutes'));
 // Start server
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
