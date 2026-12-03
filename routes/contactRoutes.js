@@ -9,7 +9,11 @@ const {
   deleteContact
 } = require('../controllers/contactController');
 
+const { getBond } = require('../controllers/bondController');
+
 const router = express.Router();
+
+router.get('/:id/bond', requireOwnership(Contact), getBond);
 
 router.post('/', createContact);
 router.get('/', listContacts);
