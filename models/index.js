@@ -15,6 +15,10 @@ const contactSchema = new Schema({
   relationship: { type: String, enum: ['friend', 'family', 'colleague', 'other'], required: true },
   city: { type: String, required: true },
   birthday: Date,
+
+  bondScore: { type: Number, default: 0 },
+  stage: {type: String, enum: ['Seed', 'Sprout', 'Tree', 'Grove', 'Banyan'], default: 'Seed'},
+  owes: { type: Boolean, default: false},
   lastInteractionAt: Date
 }, options);
 const favorSchema = new Schema({
