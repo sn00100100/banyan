@@ -31,6 +31,7 @@ app.use('/api/favors', verifyToken, require('./routes/favorRoutes'));
 app.use('/api/holidays', verifyToken, require('./routes/holidayRoutes'));
 app.use('/api/events', verifyToken, require('./routes/eventRoutes'));
 app.use('/api/weather', verifyToken, require('./routes/weatherRoutes'));
+app.use('/api/suggestions', verifyToken, require('./routes/suggestionRoutes'));
 
 // Start server
 // Wrap Express in an HTTP server so Socket.IO can share the port
