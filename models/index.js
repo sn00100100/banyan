@@ -37,7 +37,7 @@ const favorSchema = new Schema({
 const scoringWeightsSchema = new Schema({
   small: { type: Number, default: 1, min: 0 },
   medium: { type: Number, default: 3, min: 0 },
-  large: { type: Number, default: 3, min: 0 },
+  large: { type: Number, default: 5, min: 0 },
   decayPerWeek: { type: Number, default: 2, min: 0 }
 }, options);
 
