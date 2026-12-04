@@ -1,9 +1,9 @@
-const { User, Contact, Favor } = require('../models');
+const adminService = require('../services/adminService');
 const scoringWeightsService = require('../services/scoringWeightsService');
 
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find();
+    const users = await adminService.listUsers();
     res.json(users);
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
@@ -24,11 +24,7 @@ exports.updateUserRole = async (req, res) => {
       });
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { role },
-      { new: true, runValidators: true }
-    );
+    const user = await adminService.updateUserRole(req.params.id, role);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -49,17 +45,12 @@ exports.deleteUser = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.params.id);
+    const user = await adminService.getUserById(req.params.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    const contacts = await Contact.find({ owner: req.params.id });
-    const contactIds = contacts.map(c => c._id);
-
-    await Favor.deleteMany({ contact: { $in: contactIds } });
-    await Contact.deleteMany({ owner: req.params.id });
-    await User.findByIdAndDelete(req.params.id);
+    await adminService.deleteUserAndData(req.params.id);
 
     res.json({ message: 'User and related data deleted' });
   } catch (err) {

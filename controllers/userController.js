@@ -1,9 +1,8 @@
-const bcrypt = require('bcrypt');
-const { User, Contact, Favor } = require('../models');
+const userService = require('../services/userService');
 
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await userService.getUserById(req.user.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -16,31 +15,20 @@ exports.getMe = async (req, res) => {
 exports.updateMe = async (req, res) => {
   try {
     const { name, password } = req.body;
-    const updates = {};
 
-    if (name !== undefined) {
-      if (typeof name !== 'string' || !name.trim()) {
-        return res.status(400).json({ message: 'Name cannot be empty' });
-      }
-      updates.name = name;
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+      return res.status(400).json({ message: 'Name cannot be empty' });
     }
 
-    if (password !== undefined) {
-      if (typeof password !== 'string' || password.length < 6) {
-        return res.status(400).json({ message: 'Password must be at least 6 characters' });
-      }
-      updates.passwordHash = await bcrypt.hash(password, 10);
+    if (password !== undefined && (typeof password !== 'string' || password.length < 6)) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    if (Object.keys(updates).length === 0 ) {
+    if (name === undefined && password === undefined) {
       return res.status(400).json({ message: 'Provide name or password to update' });
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.user.id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
+    const user = await userService.updateUser(req.user.id, name, password);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -52,7 +40,7 @@ exports.updateMe = async (req, res) => {
 
 exports.deleteMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await userService.getUserById(req.user.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -61,9 +49,7 @@ exports.deleteMe = async (req, res) => {
       return res.status(400).json({ message: 'Admins cannot delete their own account' });
     }
 
-    await Favor.deleteMany({ owner: user._id });
-    await Contact.deleteMany({ owner: user._id });
-    await User.findByIdAndDelete(user._id);
+    await userService.deleteUserAndData(user._id);
 
     res.json({ message: 'Your account and related data were deleted' });
   } catch (err) {
