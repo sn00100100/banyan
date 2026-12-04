@@ -1,10 +1,12 @@
 // Imports
 require('dotenv').config();
 require('dns').setDefaultResultOrder('ipv4first');
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./db');
 const verifyToken = require('./middleware/verifyToken');
+const { initSocket } = require('./socket');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -30,4 +32,7 @@ app.use('/api/holidays', verifyToken, require('./routes/holidayRoutes'));
 app.use('/api/events', verifyToken, require('./routes/eventRoutes'));
 app.use('/api/weather', verifyToken, require('./routes/weatherRoutes'));
 // Start server
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// Wrap Express in an HTTP server so Socket.IO can share the port
+const server = http.createServer(app);
+initSocket(server);
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
