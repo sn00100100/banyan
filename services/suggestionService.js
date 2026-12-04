@@ -24,10 +24,22 @@ function daysSince(date) {
   return Math.floor((Date.now() - new Date(date)) / MS_PER_DAY);
 }
 
-function buildReason(owes, days) {
-  if (owes) return 'You owe them a favor';
-  if (days === null) return 'No interactions logged yet';
-  return `No contact in ${days} days`;
+function buildReason(owes, days, event, holiday) {
+    const parts = [];
+    if (owes) parts.push('You owe them a favor');
+    if (days === null) parts.push('No interactions logged yet');
+    else if (days > 0) parts.push(`No contact in ${days} days`);
+    if (event) parts.push(`${event.name} is on ${event.date}`);
+    if (holiday) parts.push(`${holiday.name} is ${holiday.date}`);
+    return parts.join(' · ');
+}
+
+// picks the day with the lowest chance of rain (earliest day wins a tie)
+function pickBestDay(forecast) {
+    if (!forecast || !forecast.days || !forecast.days.length) return null;
+    return forecast.days.reduce((best, day) =>
+        (day.precipChance ?? 100) < (best.precipChance ?? 100) ? day : best
+    );
 }
 
 // owes a favor first, then longest since last contact (never = oldest),
@@ -44,8 +56,12 @@ function rankContacts(contacts) {
     });
 }
 
-async function getSuggestions(ownerId, country) {
-  const contacts = await Contact.find({ owner: ownerId });
+// contactId is optional: if given, only that contact is suggested
+async function getSuggestions(ownerId, country, contactId) {
+    const filter = { owner: ownerId };
+    if (contactId) filter._id = contactId;
+    const contacts = await Contact.find(filter);
+    if (contactId && contacts.length === 0) return null; // not found, or not this user's
 
   // recalculate each bond first so owes, bondScore and lastInteractionAt are current
   await Promise.all(contacts.map(async contact => {
@@ -77,14 +93,16 @@ async function getSuggestions(ownerId, country) {
       cached('events:' + city, EVENTS_TTL, () => eventService.getEvents(contact.city))
     );
 
+    const bestDay = pickBestDay(forecast);
+
     suggestions.push({
       contactId: contact._id,
       name: contact.name,
       city: contact.city,
       daysSinceLastInteraction: days,
       owes: contact.owes,
-      reason: buildReason(contact.owes, days),
-      activity: forecast ? forecast.days[0].activity : null,
+      reason: buildReason(contact.owes, days, events && events[0], nextHoliday),
+      activity: bestDay ? { date: bestDay.date, idea: bestDay.activity, tempMaxF: bestDay.tempMaxF, precipChance: bestDay.precipChance } : null,
       event: events && events.length ? events[0] : null,
       holiday: nextHoliday
     });
