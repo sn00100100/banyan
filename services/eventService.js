@@ -1,14 +1,35 @@
 const BASE_URL = 'https://app.ticketmaster.com/discovery/v2';
 
-async function getEvents(city) {
+const MIN_GAP_MS = 200; // TICKETMASTER allows ~5 requests per second
+let lastCallAt = 0;
+let queue = Promise.resolve();
+
+function throttle() {
+  const turn = queue.then(async () => {
+    const wait = lastCallAt + MIN_GAP_MS - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    lastCallAt = Date.now();
+  });
+  queue = turn;
+  return turn;
+}
+
+// gets upcoming events in a city. Optional filters: startDate and endDate
+// (YYYY-MM-DD) and category (e.g. 'music', 'sports')
+async function getEvents(city, { startDate, endDate, category } = {}) {
   const params = new URLSearchParams({
     apikey: process.env.TICKETMASTER_API_KEY,
     city,
     size: '10',
-    startDateTime: new Date().toISOString().slice(0, 19) + 'Z',
+    startDateTime: new Date(startDate || Date.now()).toISOString().slice(0, 19) + 'Z',
     sort: 'date,asc'
   });
 
+  // only sent if the optional filters are given
+  if (endDate) params.set('endDateTime', endDate + 'T23:59:59Z');
+  if (category) params.set('classificationName', category);
+
+  await throttle();
   const response = await fetch(`${BASE_URL}/events.json?${params}`);
   if (!response.ok) {
     const err = new Error(`Ticketmaster request failed with status ${response.status}`);
@@ -21,6 +42,8 @@ async function getEvents(city) {
 
   return events.map(e => {
     const venue = e._embedded && e._embedded.venues && e._embedded.venues[0];
+    const price = e.priceRanges && e.priceRanges[0];
+    const classification = e.classifications && e.classifications[0];
     return {
       id: e.id,
       name: e.name,
@@ -28,7 +51,11 @@ async function getEvents(city) {
       time: e.dates.start.localTime || null,
       venue: venue ? venue.name : null,
       city: venue && venue.city ? venue.city.name : city,
-      url: e.url
+      url: e.url,
+      priceMin: price ? price.min : null,
+      priceMax: price ? price.max : null,
+      currency: price ? price.currency : null,
+      category: classification && classification.segment ? classification.segment.name : null
     };
   });
 }
