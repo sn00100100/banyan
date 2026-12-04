@@ -1,4 +1,5 @@
 const { Favor, Contact } = require("../models");
+const scoringWeightsService = require('./scoringWeightsService');
 async function getBond(owner, contact) {
     const existingContact = await Contact.findOne({
         _id: contact,
@@ -12,9 +13,10 @@ async function getBond(owner, contact) {
         owner: owner,
         contact: contact
     })
+    const weights = await scoringWeightsService.getWeights();
     const owes = calculateOwes(favors);
     const lastInteractionAt = getLastInteractionAt(favors);
-    const score = calculateScore(favors);
+    const score = calculateScore(favors, weights);
     const stage = getStage(score);
     await Contact.findOneAndUpdate(
         { _id: contact, owner: owner},
@@ -72,7 +74,7 @@ function getLastInteractionAt(favors) {
     return latestInteraction;
 }
 
-function calculateScore(favors) {
+function calculateScore(favors, weights) {
     let totalScore = 0;
     favors.forEach(favor => {
         const size = favor.size.trim().toLowerCase();
@@ -80,19 +82,28 @@ function calculateScore(favors) {
         let points = 0;
 
         if (size === "small") {
-            points += 1;
+            points += weights.small;
         } else if (size === "medium") {
-            points += 3;
+            points += weights.medium;
         } else if (size === "large") {
-            points += 5;
+            points += weights.large;
         }
-
-        if (favor.direction === "given") {
-            totalScore += points;
-        } else if (favor.direction === "received") {
-            totalScore -= points;
-        }
+        totalScore += points;
     })
-    return totalScore;
+    const lastInteractionAt = getLastInteractionAt(favors);
+    if (lastInteractionAt) {
+        const currentDate = new Date();
+        const lastDate = new Date(lastInteractionAt);
+        const ms = currentDate - lastDate;
+        const weeksPassed = ms / (1000*60*60*24*7)
+        const decay = weeksPassed * weights.decayPerWeek;
+        totalScore -= decay;
+    }
+    if (totalScore > 100) {
+        totalScore = 100;
+    } else if (totalScore < 0) {
+        totalScore = 0;
+    }
+    return Number(totalScore.toFixed(2));
 } 
 module.exports = { getBond };
