@@ -1,6 +1,7 @@
 const BASE_URL = 'https://app.ticketmaster.com/discovery/v2';
 
 const MIN_GAP_MS = 200; // TICKETMASTER allows ~5 requests per second
+const MAX_RESULTS = 10;
 let lastCallAt = 0;
 let queue = Promise.resolve();
 
@@ -14,19 +15,28 @@ function throttle() {
   return turn;
 }
 
+// moves the date forward or back by some days, e.g. ('2026-12-10', -1) --> '2026-12-09'
+function shiftDate (dateStr, days) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 // gets upcoming events in a city. Optional filters: startDate and endDate
 // (YYYY-MM-DD) and category (e.g. 'music', 'sports')
+// startDateTime uses shiftDate to prevent time zone cutting off events; extra ones are filtered out
 async function getEvents(city, { startDate, endDate, category } = {}) {
   const params = new URLSearchParams({
     apikey: process.env.TICKETMASTER_API_KEY,
     city,
-    size: '10',
-    startDateTime: new Date(startDate || Date.now()).toISOString().slice(0, 19) + 'Z',
+    // with dates, ask for extra since the day before gets filtered out
+    size: startDate || endDate ? '100' : String(MAX_RESULTS),
+    startDateTime: startDate ? shiftDate(startDate, -1) + 'T00:00:00Z' : new Date().toISOString().slice(0, 19) + 'Z',
     sort: 'date,asc'
   });
 
   // only sent if the optional filters are given
-  if (endDate) params.set('endDateTime', endDate + 'T23:59:59Z');
+  if (endDate) params.set('endDateTime', shiftDate(endDate, 1) + 'T23:59:59Z');
   if (category) params.set('classificationName', category);
 
   await throttle();
@@ -40,7 +50,7 @@ async function getEvents(city, { startDate, endDate, category } = {}) {
   const data = await response.json();
   const events = (data._embedded && data._embedded.events) || [];
 
-  return events.map(e => {
+  const mapped = events.map(e => {
     const venue = e._embedded && e._embedded.venues && e._embedded.venues[0];
     const price = e.priceRanges && e.priceRanges[0];
     const classification = e.classifications && e.classifications[0];
@@ -58,6 +68,11 @@ async function getEvents(city, { startDate, endDate, category } = {}) {
       category: classification && classification.segment ? classification.segment.name : null
     };
   });
+  
+  return mapped.filter(e => 
+    (!startDate || e.date >= startDate) &&
+    (!endDate || e.date <= endDate)
+  ).slice(0, MAX_RESULTS);
 }
 
 module.exports = { getEvents };
