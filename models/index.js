@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const options = { timestamps: true, strict: 'throw' };
+
 const userSchema = new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, lowercase: true, trim: true, match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
@@ -8,7 +9,9 @@ const userSchema = new Schema({
   loginEnabled: { type: Boolean, default: false },
   passwordHash: { type: String, select: false }
 }, options);
+
 userSchema.index({ email: 1 }, { unique: true });
+
 const contactSchema = new Schema({
   owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   name: { type: String, required: true, trim: true },
@@ -21,6 +24,7 @@ const contactSchema = new Schema({
   owes: { type: Boolean, default: false},
   lastInteractionAt: Date
 }, options);
+
 const favorSchema = new Schema({
   owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   contact: { type: Schema.Types.ObjectId, ref: 'Contact', required: true, index: true },
@@ -29,8 +33,17 @@ const favorSchema = new Schema({
   note: { type: String, maxlength: 2000 },
   occurredAt: { type: Date, required: true }
 }, options);
+
+const scoringWeightsSchema = new Schema({
+  small: { type: Number, default: 1, min: 0 },
+  medium: { type: Number, default: 3, min: 0 },
+  large: { type: Number, default: 3, min: 0 },
+  decayPerWeek: { type: Number, default: 2, min: 0 }
+}, options);
+
 module.exports = {
   User: mongoose.models.User || mongoose.model('User', userSchema),
   Contact: mongoose.models.Contact || mongoose.model('Contact', contactSchema),
-  Favor: mongoose.models.Favor || mongoose.model('Favor', favorSchema)
+  Favor: mongoose.models.Favor || mongoose.model('Favor', favorSchema),
+  ScoringWeights: mongoose.models.ScoringWeights || mongoose.model('ScoringWeights', scoringWeightsSchema)
 };
