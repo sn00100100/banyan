@@ -1,4 +1,5 @@
 const { User, Contact, Favor } = require('../models');
+const scoringWeightsService = require('../services/scoringWeightsService');
 
 exports.getAllUsers = async (req, res) => {
   try {
@@ -62,6 +63,27 @@ exports.deleteUser = async (req, res) => {
 
     res.json({ message: 'User and related data deleted' });
   } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+exports.getScoringWeights = async (req, res) => {
+  try {
+    const weights = await scoringWeightsService.getWeights();
+    res.json(weights);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+exports.updateScoringWeights = async (req, res) => {
+  try {
+    const weights = await scoringWeightsService.updateWeights(req.body);
+    res.json(weights);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Weights must be numbers 0 or greater', error: err.message });
+    }
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
