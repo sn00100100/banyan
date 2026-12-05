@@ -296,3 +296,4 @@ Browser -> route -> middleware (token, role, owner) -> controller -> service -> 
 
 - The free hosting tier sleeps when idle, so the first load can be slow.
 - Ticketmaster limits how many requests we can make. Too many at once returns **429 Too Many Requests**.
+- **Weather is missing from suggestions on the deployed app.** On Render, Open-Meteo returns **429 Too Many Requests**, even though the same code works locally and our own usage is small (successful results are cached for 30 minutes). Our best guess, not yet confirmed, is that Open-Meteo's free tier has no API key and limits by IP address, and Render's free plan shares outgoing IPs between many apps. Suggestions still return the ranking, reason, event and holiday, because each outside API call is wrapped in `tryOrNull`, so `activity` comes back as `null`. Possible fixes: an Open-Meteo API key, a host with a dedicated outgoing IP, or a backup weather provider.
