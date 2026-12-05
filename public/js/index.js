@@ -1,6 +1,9 @@
 // No token: go to login before anything loads
 if (!getToken()) window.location.href = '/login.html';
 
+// Show the Admin button only for admins (the server still checks the role)
+if (getUser()?.role === 'admin') document.getElementById('adminLink').classList.remove('d-none');
+
 function contactCard(c) {
   const score = Math.max(0, Math.min(100, c.bondScore ?? 0));
   const stage = c.stage || 'Seed';

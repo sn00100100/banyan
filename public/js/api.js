@@ -53,3 +53,15 @@ function connectSocket() {
   });
   return socket;
 }
+
+// Reads the JWT payload, e.g. { id, role, exp }; used only to show or hide UI
+function getUser() {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part));
+  } catch {
+    return null;
+  }
+}
