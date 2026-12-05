@@ -4,6 +4,7 @@ const requireOwnership = require('../middleware/requireOwnership');
 const {
   createContact,
   listContacts,
+  listDueFollowUps,
   getContact,
   updateContact,
   deleteContact
@@ -17,6 +18,7 @@ router.get('/:id/bond', requireOwnership(Contact), getBond);
 
 router.post('/', createContact);
 router.get('/', listContacts);
+router.get('/follow-ups', listDueFollowUps);
 router.get('/:id', requireOwnership(Contact), getContact);
 router.patch('/:id', requireOwnership(Contact), updateContact);
 router.delete('/:id', requireOwnership(Contact), deleteContact);

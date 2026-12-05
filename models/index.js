@@ -18,6 +18,7 @@ const contactSchema = new Schema({
   relationship: { type: String, enum: ['friend', 'family', 'colleague', 'other'], required: true },
   city: { type: String, required: true },
   birthday: Date,
+  followUpAt: Date,
 
   bondScore: { type: Number, default: 0 },
   stage: {type: String, enum: ['Seed', 'Sprout', 'Tree', 'Grove', 'Banyan'], default: 'Seed'},

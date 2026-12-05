@@ -18,7 +18,20 @@ exports.createContact = async (req, res) => {
 
 exports.listContacts = async (req, res) => {
   try {
-    const contacts = await contactService.listContacts(req.user.id);
+    const { q } = req.query;
+    if (q !== undefined && typeof q !== 'string') {
+      return res.status(400).json({ message: 'q must be a single search term' });
+    }
+    const contacts = await contactService.listContacts(req.user.id, q);
+    res.json(contacts);
+  } catch (err) {
+    handleError(res, err);
+  }
+};
+
+exports.listDueFollowUps = async (req, res) => {
+  try {
+    const contacts = await contactService.listDueFollowUps(req.user.id);
     res.json(contacts);
   } catch (err) {
     handleError(res, err);
