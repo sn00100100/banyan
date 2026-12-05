@@ -1,4 +1,4 @@
-const { Contact } = require('../models');
+const { Contact, Favor } = require('../models');
 
 const EDITABLE_FIELDS = ['name', 'relationship', 'city', 'birthday', 'followUpAt'];
 
@@ -40,6 +40,7 @@ async function updateContact(contact, data) {
 }
 
 async function deleteContact(contact) {
+  await Favor.deleteMany({ owner: contact.owner, contact: contact._id });
   await contact.deleteOne();
 }
 
