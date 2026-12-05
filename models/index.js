@@ -41,6 +41,27 @@ const scoringWeightsSchema = new Schema({
   decayPerWeek: { type: Number, default: 2, min: 0 }
 }, options);
 
+// real time: notify the owner whenever a contact or favor is saved or deleted
+function addChangeHooks(schema, modelName) {
+  // remember if this is a new doc, because isNew is already false in post('save')
+  schema.pre('save', function () {
+    this.$locals.wasNew = this.isNew;
+  });
+
+  schema.post('save', function (doc){
+    const { notifyChange } = require('../changeNotifier');
+    notifyChange(modelName, doc.$locals.wasNew ? 'created' : 'updated', doc);
+  });
+
+  schema.post('deleteOne', {document: true, query: false}, function (){
+    const { notifyChange } = require('../changeNotifier');
+    notifyChange(modelName, 'deleted', this)
+  });
+}
+
+addChangeHooks(contactSchema, 'Contact');
+addChangeHooks(favorSchema, 'Favor');
+
 module.exports = {
   User: mongoose.models.User || mongoose.model('User', userSchema),
   Contact: mongoose.models.Contact || mongoose.model('Contact', contactSchema),
