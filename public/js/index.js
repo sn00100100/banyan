@@ -67,3 +67,8 @@ document.getElementById('addContactForm').addEventListener('submit', async e => 
 });
 
 loadContacts();
+
+// Real time: redraw the Grove when a contact or bond changes in any tab or device
+const socket = connectSocket();
+['contact:created', 'contact:updated', 'contact:deleted', 'bond:updated']
+  .forEach(event => socket.on(event, () => loadContacts()));

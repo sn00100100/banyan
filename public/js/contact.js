@@ -129,3 +129,14 @@ loadSuggestion().catch(() => {
 
 document.getElementById('fDate').value = today();
 loadFavors().catch(err => showError(err.message));
+
+// Real time: update only when the change is about this contact
+const socket = connectSocket();
+socket.on('bond:updated', b => {
+  if (b.contactId === contactId) loadHeader().catch(err => showError(err.message));
+});
+['favor:created', 'favor:updated', 'favor:deleted'].forEach(event =>
+  socket.on(event, f => {
+    if (String(f.contact) === contactId) loadFavors().catch(err => showError(err.message));
+  })
+);

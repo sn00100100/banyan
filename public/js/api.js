@@ -35,3 +35,21 @@ function esc(s) {
   div.textContent = s ?? '';
   return div.innerHTML;
 }
+
+// Opens a Socket.IO connection that logs in with the same JWT
+function connectSocket() {
+  const socket = io({ auth: { token: getToken() } });
+  const badge = document.getElementById('liveBadge');
+  const setLive = on => {
+    if (!badge) return;
+    badge.className = `badge ${on ? 'bg-light text-success' : 'bg-secondary'}`;
+    badge.textContent = on ? 'Live' : 'Offline';
+  };
+  socket.on('connect', () => setLive(true));
+  socket.on('disconnect', () => setLive(false));
+  socket.on('connect_error', err => {
+    setLive(false);
+    console.warn('Socket error:', err.message);
+  });
+  return socket;
+}
