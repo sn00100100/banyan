@@ -1,3 +1,6 @@
+// Already logged in: skip the login page
+if (getToken()) window.location.href = '/index.html';
+
 const alertBox = document.getElementById('alertBox');
 
 function showAlert(message, type = 'danger') {
