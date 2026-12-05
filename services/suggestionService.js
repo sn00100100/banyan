@@ -83,19 +83,18 @@ async function getSuggestions(ownerId, country, contactId) {
 
   const nextHoliday = holidays && holidays.length ? holidays[0] : null;
 
-  const suggestions = [];
-  for (const { contact, days } of picked) {
+  // look up all top contacts at the same time instead of one by one
+  // (Ticketmaster calls are still spaced out by the throttle in eventService)
+  return Promise.all(picked.map(async ({ contact, days }) => {
     const city = (contact.city || '').toLowerCase();
-    const forecast = await tryOrNull(
-      cached('weather:' + city, WEATHER_TTL, () => weatherService.getForecast(contact.city))
-    );
-    const events = await tryOrNull(
-      cached('events:' + city, EVENTS_TTL, () => eventService.getEvents(contact.city))
-    );
+    const [forecast, events] = await Promise.all([
+      tryOrNull(cached('weather:' + city, WEATHER_TTL, () => weatherService.getForecast(contact.city))),
+      tryOrNull(cached('events:' + city, EVENTS_TTL, () => eventService.getEvents(contact.city)))
+    ]);
 
     const bestDay = pickBestDay(forecast);
 
-    suggestions.push({
+    return {
       contactId: contact._id,
       name: contact.name,
       city: contact.city,
@@ -105,10 +104,8 @@ async function getSuggestions(ownerId, country, contactId) {
       activity: bestDay ? { date: bestDay.date, idea: bestDay.activity, tempMaxF: bestDay.tempMaxF, precipChance: bestDay.precipChance } : null,
       event: events && events.length ? events[0] : null,
       holiday: nextHoliday
-    });
-  }
-
-  return suggestions;
+    };
+  }));
 }
 
 module.exports = { getSuggestions, rankContacts };
