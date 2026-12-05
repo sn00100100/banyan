@@ -11,10 +11,10 @@ It also suggests who to reach out to next, with ideas based on the weather, loca
 ---
 
 ## Team Members
-Senaehk Nou
-Yixu Chen
-Allen Chau
-Kevin Qi
+* Senaehk Nou
+* Yixu Chen
+* Allen Chau
+* Kevin Qi
 
 ---
 
