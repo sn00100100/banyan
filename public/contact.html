@@ -9,7 +9,7 @@
 <body class="bg-light">
   <nav class="navbar navbar-dark bg-success">
     <div class="container">
-      <a class="navbar-brand" href="/index.html">Banyan</a>
+      <a class="navbar-brand" href="/index.html">Banyan <span id="liveBadge" class="badge bg-secondary">Offline</span></a>
       <a href="/index.html" class="btn btn-outline-light btn-sm">Back to Grove</a>
     </div>
   </nav>
@@ -24,6 +24,40 @@
     </div>
 
     <div class="card shadow-sm mb-3">
+    <div class="mb-3">
+      <button class="btn btn-outline-secondary btn-sm" type="button"
+              data-bs-toggle="collapse" data-bs-target="#editContactBox">Edit contact</button>
+      <button id="deleteContactBtn" class="btn btn-outline-danger btn-sm" type="button">Delete contact</button>
+    </div>
+
+    <div class="collapse mb-3" id="editContactBox">
+      <form id="editContactForm" class="card card-body shadow-sm">
+        <div class="row g-2">
+          <div class="col-md-3">
+            <label for="eName" class="form-label">Name</label>
+            <input type="text" class="form-control" id="eName" required>
+          </div>
+          <div class="col-md-3">
+            <label for="eRelationship" class="form-label">Relationship</label>
+            <select class="form-select" id="eRelationship" required>
+              <option value="friend">Friend</option>
+              <option value="family">Family</option>
+              <option value="colleague">Colleague</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="eCity" class="form-label">City</label>
+            <input type="text" class="form-control" id="eCity" required>
+          </div>
+          <div class="col-md-3">
+            <label for="eBirthday" class="form-label">Birthday (optional)</label>
+            <input type="date" class="form-control" id="eBirthday">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success mt-3">Save changes</button>
+      </form>
+    </div>
       <div class="card-header bg-white fw-semibold">Suggested next step</div>
       <div class="card-body" id="suggestionBox">
         <p class="text-muted mb-0">Loading suggestion...</p>
@@ -72,6 +106,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
   <script src="js/api.js"></script>
   <script src="js/contact.js"></script>
 </body>

@@ -120,6 +120,47 @@ document.getElementById('favorList').addEventListener('click', async e => {
   }
 });
 
+// Fill the edit form with current values each time it opens
+document.getElementById('editContactBox').addEventListener('show.bs.collapse', async () => {
+  try {
+    const c = await api(`/api/contacts/${contactId}`);
+    document.getElementById('eName').value = c.name;
+    document.getElementById('eRelationship').value = c.relationship;
+    document.getElementById('eCity').value = c.city;
+    document.getElementById('eBirthday').value = c.birthday ? c.birthday.slice(0, 10) : '';
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+document.getElementById('editContactForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    name: document.getElementById('eName').value.trim(),
+    relationship: document.getElementById('eRelationship').value,
+    city: document.getElementById('eCity').value.trim(),
+    birthday: document.getElementById('eBirthday').value || null
+  };
+  try {
+    await api(`/api/contacts/${contactId}`, { method: 'PATCH', body: JSON.stringify(body) });
+    bootstrap.Collapse.getOrCreateInstance('#editContactBox').hide();
+    await loadHeader();
+    loadSuggestion().catch(() => {});
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+document.getElementById('deleteContactBtn').addEventListener('click', async () => {
+  if (!confirm('Delete this contact?')) return;
+  try {
+    await api(`/api/contacts/${contactId}`, { method: 'DELETE' });
+    window.location.href = '/index.html';
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
 // Run both at once; a slow or failed suggestion never hides the header
 loadHeader().catch(err => showError(err.message));
 loadSuggestion().catch(() => {
@@ -140,3 +181,10 @@ socket.on('bond:updated', b => {
     if (String(f.contact) === contactId) loadFavors().catch(err => showError(err.message));
   })
 );
+
+socket.on('contact:updated', c => {
+  if (String(c._id) === contactId) loadHeader().catch(err => showError(err.message));
+});
+socket.on('contact:deleted', c => {
+  if (String(c._id) === contactId) window.location.href = '/index.html';
+});
